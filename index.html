@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Click Counter</title>
+  <style>
+    /* 1. CSS Custom Properties */
+    :root {
+      --green:       #16a34a;
+      --green-bg:    #dcfce7;
+      --red:         #dc2626;
+      --red-bg:      #fee2e2;
+      --gray:        #6b7280;
+      --gray-bg:     #f3f4f6;
+      --reset-bg:    #e5e7eb;
+      --reset-hover: #d1d5db;
+      --bg:          #f9fafb;
+      --surface:     #ffffff;
+      --text:        #111827;
+      --text-muted:  #9ca3af;
+      --border:      #e5e7eb;
+      --radius:      10px;
+      --shadow:      0 1px 3px rgba(0,0,0,0.07), 0 4px 16px rgba(0,0,0,0.06);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --green:       #4ade80;
+        --green-bg:    #052e16;
+        --red:         #f87171;
+        --red-bg:      #450a0a;
+        --gray:        #9ca3af;
+        --gray-bg:     #1f2937;
+        --reset-bg:    #374151;
+        --reset-hover: #4b5563;
+        --bg:          #111827;
+        --surface:     #1f2937;
+        --text:        #f9fafb;
+        --text-muted:  #6b7280;
+        --border:      #374151;
+        --shadow:      0 1px 3px rgba(0,0,0,0.3), 0 4px 16px rgba(0,0,0,0.25);
+      }
+    }
+
+    /* 2. Reset + Base */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 3rem 1rem 4rem;
+    }
+
+    /* 3. App Card */
+    #app {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 2.5rem 2rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    /* 4. Counter Display */
+    #counter-display {
+      text-align: center;
+      font-size: clamp(4.5rem, 18vw, 7rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      line-height: 1;
+      transition: color 0.2s ease;
+      user-select: none;
+    }
+
+    /* 5. Color States */
+    #counter-display.count-positive { color: var(--green); }
+    #counter-display.count-negative { color: var(--red); }
+    #counter-display.count-zero     { color: var(--gray); }
+
+    /* 6. Controls */
+    #controls {
+      display: flex;
+      gap: 0.625rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* 7. Buttons */
+    .btn {
+      flex: 1 1 0;
+      min-width: 80px;
+      min-height: 52px;
+      border: 1px solid transparent;
+      border-radius: var(--radius);
+      font-size: 1.25rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease, box-shadow 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+    }
+
+    .btn:active {
+      transform: scale(0.95);
+    }
+
+    .btn-increment {
+      background: var(--green-bg);
+      color: var(--green);
+      border-color: transparent;
+    }
+    .btn-increment:hover {
+      background: var(--green);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(22,163,74,0.35);
+    }
+
+    .btn-decrement {
+      background: var(--red-bg);
+      color: var(--red);
+      border-color: transparent;
+    }
+    .btn-decrement:hover {
+      background: var(--red);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(220,38,38,0.35);
+    }
+
+    .btn-reset {
+      background: var(--reset-bg);
+      color: var(--gray);
+      border-color: transparent;
+      font-size: 1rem;
+    }
+    .btn-reset:hover {
+      background: var(--reset-hover);
+      color: var(--text);
+    }
+
+    /* 8. History Section */
+    #history-section h2 {
+      font-size: 0.6875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    #history-log {
+      list-style: none;
+      max-height: 280px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    /* Scrollable inner when overflow */
+    #history-log { overflow-y: auto; }
+
+    #history-log li {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 0.5rem 0.875rem;
+      font-size: 0.875rem;
+      border-bottom: 1px solid var(--border);
+      animation: fadeIn 0.18s ease both;
+    }
+
+    #history-log li:last-child {
+      border-bottom: none;
+    }
+
+    #history-log .action-label {
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    #history-log .timestamp {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      margin-left: 1rem;
+    }
+
+    #history-log .empty {
+      color: var(--text-muted);
+      font-style: italic;
+      justify-content: center;
+      border-bottom: none;
+    }
+
+    /* 9. Fade-in for new history entries */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 10. Keyboard hint */
+    .keyboard-hint {
+      text-align: center;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+
+    .keyboard-hint kbd {
+      display: inline-block;
+      padding: 0.1em 0.35em;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 0.7rem;
+      background: var(--gray-bg);
+      color: var(--text-muted);
+    }
+
+    /* 11. Responsive */
+    @media (max-width: 480px) {
+      body { padding: 1.5rem 0.75rem 3rem; }
+
+      #app { padding: 1.75rem 1rem 1.5rem; gap: 1.5rem; }
+
+      .btn { min-width: 64px; font-size: 1.1rem; }
+
+      #history-log li {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.15rem;
+      }
+
+      #history-log .timestamp { margin-left: 0; }
+    }
+
+    /* 12. Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="app">
+
+    <!-- Counter Display -->
+    <div
+      id="counter-display"
+      class="count-zero"
+      aria-live="polite"
+      aria-atomic="true"
+      aria-label="Counter value"
+    >0</div>
+
+    <!-- Controls -->
+    <div id="controls">
+      <button class="btn btn-increment" data-action="increment" aria-label="Increment">+</button>
+      <button class="btn btn-decrement" data-action="decrement" aria-label="Decrement">−</button>
+      <button class="btn btn-reset"     data-action="reset"     aria-label="Reset">↺ Reset</button>
+    </div>
+
+    <!-- History Log -->
+    <section id="history-section">
+      <h2>History</h2>
+      <ol id="history-log" aria-label="Action history">
+        <!-- rendered by render() -->
+      </ol>
+    </section>
+
+    <!-- Keyboard Hint -->
+    <p class="keyboard-hint">
+      Keyboard: <kbd>+</kbd> increment &nbsp; <kbd>−</kbd> decrement &nbsp; <kbd>R</kbd> reset
+    </p>
+
+  </div>
+
+  <script>
+    // ── State ──────────────────────────────────────────────────────────
+    var state = {
+      count: 0,
+      history: []   // [{ action, value, timestamp }, ...] newest first, max 10
+    };
+
+    // ── Action Labels ──────────────────────────────────────────────────
+    function actionLabel(action) {
+      if (action === 'increment') return 'Incremented';
+      if (action === 'decrement') return 'Decremented';
+      if (action === 'reset')     return 'Reset';
+      return action;
+    }
+
+    // ── Dispatch ───────────────────────────────────────────────────────
+    function dispatch(action) {
+      if (action === 'increment')      state.count++;
+      else if (action === 'decrement') state.count--;
+      else if (action === 'reset')     state.count = 0;
+      else return;
+
+      state.history.unshift({
+        action: action,
+        value: state.count,
+        timestamp: new Date().toLocaleTimeString()
+      });
+
+      if (state.history.length > 10) state.history.pop();
+
+      render();
+    }
+
+    // ── Render ─────────────────────────────────────────────────────────
+    function render() {
+      // Counter display: text + color class
+      var display = document.getElementById('counter-display');
+      display.textContent = state.count;
+      display.className =
+        state.count > 0 ? 'count-positive' :
+        state.count < 0 ? 'count-negative' :
+                          'count-zero';
+
+      // History log
+      var log = document.getElementById('history-log');
+      if (state.history.length === 0) {
+        log.innerHTML = '<li class="empty">No actions yet.</li>';
+      } else {
+        log.innerHTML = state.history.map(function(e) {
+          return '<li class="history-entry">' +
+            '<span class="action-label">' + actionLabel(e.action) + ' \u2192 ' + e.value + '</span>' +
+            '<span class="timestamp">' + e.timestamp + '</span>' +
+            '</li>';
+        }).join('');
+      }
+    }
+
+    // ── Button Event Listener (delegated) ──────────────────────────────
+    document.getElementById('controls').addEventListener('click', function(e) {
+      var btn = e.target.closest('[data-action]');
+      if (btn) dispatch(btn.dataset.action);
+    });
+
+    // ── Keyboard Shortcuts ─────────────────────────────────────────────
+    document.addEventListener('keydown', function(e) {
+      // Ignore when focus is on an input/textarea/select
+      var tag = document.activeElement ? document.activeElement.tagName : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      if (e.key === '+' || e.key === '=') dispatch('increment');
+      else if (e.key === '-' || e.key === '_') dispatch('decrement');
+      else if (e.key === 'r' || e.key === 'R') dispatch('reset');
+    });
+
+    // ── Initial Render ─────────────────────────────────────────────────
+    render();
+  </script>
+
+</body>
+</html>
